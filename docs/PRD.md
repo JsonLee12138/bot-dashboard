@@ -105,11 +105,14 @@ Single Obsidian Vault with a configurable root folder (default `Projects/`):
 - **Out-of-the-box**: Only **1 Primary Bot** (`@main`) is enabled, with an **empty system prompt** and user-configurable name/model.
 - **Disabled Preset Template Library**: 5 opt-in templates (`@analyst`, `@architect`, `@coder`, `@reviewer`, `@doc`) ship **disabled** in the Bot Gallery. Users can one-click import, rename, assign models/skills/repos, edit optional `.pm/bots/<id>.md` prompts, or delete any non-primary Bot inside the Obsidian plugin UI.
 
-### 4.2 Bot Schema & 3-Tier Model Resolution (`zod@4`)
+### 4.2 Bot Schema, 3-Tier Model Resolution & Swarm Override Contract (`zod@4`)
 
-- Dynamically populated from `agy models` (supporting single reasoning models, thinking tiers, and AGY Orchestrator dispatch models such as `gemini-pro-orchestrator-neon`).
+- Dynamically populated from `agy models` (supporting single reasoning models, thinking tiers, and AGY Orchestrator dispatch models such as `gemini-pro-orchestrator-neon`), plus an optional `fallbackModel` for quota exhaustion.
 - **Resolution order**: `Inline Dispatch/Comment Override` > `Project modelOverrides[botId]` > `Bot defaultModel`.
-- Exposed cleanly via MCP `pm_list_bots(project)` so AGY Swarm/Teamwork and ACP always honor user choices.
+- **3-Layer Swarm Model Override Contract** (counters `native_swarm/SKILL.md`'s default same-model rule):
+  1. **MCP Contract (`pm_list_bots`)**: Returns `BotDispatchManifest` with `modelSelectionPolicy` (`source: "user_configured_in_bot_dashboard"`, `mandatory: true`) and pre-resolved `resolvedModel` + `fallbackModel` per Bot.
+  2. **Explicit Dispatch Prompt**: Both Obsidian Warm ACP triggers and `/pm` Skill explicitly instruct Swarm Coordinator to pass `model=<resolvedModel>` in every `swarm add` call.
+  3. **Runtime Audit & Truthful Fallback**: Warm ACP `tool_call` stream verifies `swarm add` arguments and triggers `swarm(action="model")` correction if mismatched; if quota exhaustion switches to `fallbackModel`, comment attribution records the **actual executed model**.
 
 ---
 
@@ -138,11 +141,20 @@ Every comment is buffered in memory while streaming and atomically appended as *
 2. `sandbox-auto` _(default)_ — Runs inside AGY sandbox; prompts only for out-of-sandbox or destructive actions.
 3. `ask-before-write` — Auto-reads; approves every write/command.
 4. `full-auto` — Auto-approves workspace edits & tests; blocks configurable dangerous command denylist.
+5. `turbo` — **Fully autonomous zero-prompt execution**: `PermissionRouter` immediately auto-approves `session/request_permission` (or launches isolated sessions with `--dangerously-skip-permissions` when enabled in settings) so Agents run end-to-end unattended without pausing on tool prompts (recommended inside Requirement-level Worktrees or Swarm `share` workspaces). Optional destructive-command denylist guard can still be toggled per project, and every executed action remains recorded in collapsible `run-log` entries.
 
-### 6.2 Separation of Ephemeral Tool Approvals vs Business Proposals
+### 6.2 `PermissionRouter` Pipeline & Anti-Spam Approvals
 
-- **Ephemeral ACP `session/request_permission`**: Shown in a **Floating Approval Bar** at the top of the active thread + a **Global Pending Approvals Drawer** (Allow Once / Allow Session / Deny). Disappears upon resolution; recorded only in collapsed run logs so permanent comments stay clean.
-- **Business Proposals (Saved in Comment Stream)**: Evergreen doc Diff cards (`proposal_doc`), Milestone/Task breakdown cards (`proposal_tasks`), and Bot clarification questions (`agent_question`).
+To prevent `agy acp` from hanging indefinitely on `swarm` or tool calls without polluting permanent comment streams:
+
+1. **4-Stage `PermissionRouter` (inside `pm-daemon`)**:
+   - **Stage 1 — Destructive Denylist Guard**: Intercepts configured catastrophic commands (e.g., `rm -rf`, `git push --force`, credential path writes) unless explicitly disabled in `turbo`.
+   - **Stage 2 — Role Hard Boundary**: Enforces `read-only` at runtime in addition to `_meta.agy.disabledTools`.
+   - **Stage 3 — Orchestration & Safe MCP Auto-Allow**: Automatically approves `swarm`, `post_message`, `read_board`, `swarm_wait`, and non-destructive `pm_*` MCP tools (`pm_list_*`, `pm_get_*`, `pm_search_docs`, `pm_read_doc`, `pm_add_comment`, `pm_propose_*`, `pm_link_conversation`) so Swarm/Teamwork never stalls.
+   - **Stage 4 — `turbo` Auto-Approve vs Pending Approval Queue**:
+     - Under `turbo`: immediately resolves `session/request_permission` (`allow_once` / `allow_always`) with zero human interruption.
+     - Under interactive presets: stores the pending JSON-RPC callback in `pendingApprovals`, pushes via WebSocket to the **Floating Approval Bar** + **Global Pending Approvals Drawer** (`Allow Once / Allow Session / Deny` + `Cancel Turn`), and fires `approval.requested` webhooks. Reconnecting Obsidian re-hydrates `pendingApprovals` automatically so background sessions never become zombies.
+2. **Business Proposals (Saved in Comment Stream)**: Evergreen doc Diff cards (`proposal_doc`), Milestone/Task breakdown cards (`proposal_tasks`), and Bot clarification questions (`agent_question`).
 
 ### 6.3 Non-Intrusive Notifications & Webhook Event Bus
 

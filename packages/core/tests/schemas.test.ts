@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 import {
   BUILTIN_BOT_TEMPLATES,
   BotDefinitionSchema,
+  BotDispatchManifestSchema,
   BotRegistrySchema,
   CommentEntrySchema,
   MilestoneSchema,
@@ -162,4 +163,52 @@ test("WebhookTarget validates URL and event subscriptions", () => {
     events: ["approval.requested", "agent.need_input"],
   });
   expect(target.enabled).toBe(true);
+});
+
+test("Turbo permission preset and BotDispatchManifest validate for Swarm dispatch", () => {
+  const turboBot = BotDefinitionSchema.parse({
+    id: "turbo-coder",
+    handle: "turbocoder",
+    displayName: "Turbo Coder",
+    defaultModel: "gemini-pro-orchestrator-neon",
+    fallbackModel: "gemini-4-neon-high",
+    permissionPreset: "turbo",
+    swarmHints: { workspace: "share" },
+  });
+  expect(turboBot.permissionPreset).toBe("turbo");
+  expect(turboBot.fallbackModel).toBe("gemini-4-neon-high");
+
+  const turboProject = ProjectSchema.parse({
+    id: "auto-lab",
+    name: "Auto Lab",
+    permissionPreset: "turbo",
+  });
+  expect(turboProject.permissionPreset).toBe("turbo");
+
+  const manifest = BotDispatchManifestSchema.parse({
+    project: "auto-lab",
+    modelSelectionPolicy: {
+      source: "user_configured_in_bot_dashboard",
+      mandatory: true,
+      instruction:
+        "Pass model=bot.resolvedModel to swarm add for every spawned worker (never omit model).",
+    },
+    bots: [
+      {
+        id: turboBot.id,
+        handle: turboBot.handle,
+        displayName: turboBot.displayName,
+        isPrimary: turboBot.isPrimary,
+        resolvedModel: turboBot.defaultModel,
+        fallbackModel: turboBot.fallbackModel,
+        permissionPreset: turboBot.permissionPreset,
+        executionStyle: turboBot.executionStyle,
+        skills: turboBot.skills,
+        defaultRepos: turboBot.defaultRepos,
+        swarmWorkspace: turboBot.swarmHints.workspace,
+      },
+    ],
+  });
+  expect(manifest.modelSelectionPolicy.mandatory).toBe(true);
+  expect(manifest.bots[0]?.resolvedModel).toBe("gemini-pro-orchestrator-neon");
 });

@@ -5,6 +5,7 @@ export const PermissionPresetSchema = z.enum([
   "sandbox-auto",
   "ask-before-write",
   "full-auto",
+  "turbo",
 ]);
 
 export type PermissionPreset = z.infer<typeof PermissionPresetSchema>;
@@ -31,6 +32,7 @@ export const BotDefinitionSchema = z.object({
   isPrimary: z.boolean().default(false),
   isBuiltinTemplate: z.boolean().default(false),
   defaultModel: z.string().min(1),
+  fallbackModel: z.string().min(1).optional(),
   permissionPreset: PermissionPresetSchema.default("sandbox-auto"),
   executionStyle: ExecutionStyleSchema.default("reuse-session"),
   promptFile: z.string().optional(),
@@ -152,3 +154,32 @@ export function resolveBotModel(input: ResolveBotModelInput): string {
 
   return input.bot.defaultModel;
 }
+
+export const BotDispatchEntrySchema = z.object({
+  id: z.string().min(1),
+  handle: z.string().min(1),
+  displayName: z.string().min(1),
+  isPrimary: z.boolean(),
+  resolvedModel: z.string().min(1),
+  fallbackModel: z.string().min(1).optional(),
+  permissionPreset: PermissionPresetSchema,
+  executionStyle: ExecutionStyleSchema,
+  promptFile: z.string().optional(),
+  skills: z.array(z.string()),
+  defaultRepos: z.array(z.string()),
+  swarmWorkspace: SwarmWorkspaceModeSchema,
+});
+
+export type BotDispatchEntry = z.infer<typeof BotDispatchEntrySchema>;
+
+export const BotDispatchManifestSchema = z.object({
+  project: z.string().min(1),
+  modelSelectionPolicy: z.object({
+    source: z.literal("user_configured_in_bot_dashboard"),
+    mandatory: z.literal(true),
+    instruction: z.string().min(1),
+  }),
+  bots: z.array(BotDispatchEntrySchema),
+});
+
+export type BotDispatchManifest = z.infer<typeof BotDispatchManifestSchema>;

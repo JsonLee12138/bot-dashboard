@@ -92,19 +92,23 @@ Token telemetry observed during the live probes:
 
 > _"Run every worker on your own model — the one the user chose for this conversation — by leaving `model` off `add`. Do not pick other models on your own initiative... The exception is the user: if they ask for a different model, for one worker or for all of them, use exactly the model they asked for."_
 
-**Countermeasure in `bot-dashboard`**:
+**Countermeasure in `bot-dashboard` (3-Layer Override Contract)**:
 
-- Every Bot configured in the Obsidian plugin stores an explicit user-chosen `defaultModel` (with optional project-level overrides in `project.md`).
-- When the Coordinator calls MCP `pm_list_bots(project)`, the tool response explicitly frames these models as **user-configured per-Bot model requirements**, instructing the Coordinator to pass `model=<resolvedModel>` to `swarm add` for every spawned worker.
+- Every Bot stores an explicit user-chosen `defaultModel` (plus optional `fallbackModel` and project-level overrides in `project.md`).
+- When the Coordinator calls MCP `pm_list_bots(project)`, the `BotDispatchManifest` response embeds `modelSelectionPolicy` (`source: "user_configured_in_bot_dashboard"`, `mandatory: true`) and pre-resolved `resolvedModel` values, instructing the Coordinator to pass `model=<resolvedModel>` in every `swarm add` call.
+- Both Warm ACP trigger prompts and `/pm` Skill enforce this explicitly, while `pm-daemon` monitors Warm ACP `tool_call` events to catch mismatches (`swarm(action="model")`) and ensures comment attribution always records the actual executed model.
 
 ### Pitfall 2: Unhandled `session/request_permission` Stalls Swarm/Tool Calls
 
 During initial probes without permission handling, `swarm(action: "models")` stalled in `status: "in_progress"` when the client did not respond to ACP permission requests.
 
-**Countermeasure in `bot-dashboard`**:
+**Countermeasure in `bot-dashboard` (4-Stage `PermissionRouter`)**:
 
-- `pm-daemon` implements a complete ACP JSON-RPC client that handles `session/request_permission` according to the active Permission Preset (`read-only` / `sandbox-auto` / `ask-before-write` / `full-auto`).
-- Interactive permission prompts surface in Obsidian's **Floating Approval Bar + Global Pending Approvals Drawer** (never spamming permanent task comments) and fire `approval.requested` webhooks.
+- `pm-daemon` implements a 4-stage `PermissionRouter` handling `session/request_permission` across **5 Permission Presets** (`read-only` / `sandbox-auto` / `ask-before-write` / `full-auto` / **`turbo`**):
+  1. Destructive command denylist guard (configurable).
+  2. Role hard boundary (`read-only` runtime enforcement).
+  3. Automatic allow for coordination primitives (`swarm`, `post_message`, `read_board`, `swarm_wait`) and non-destructive `pm_*` MCP tools so Swarm never stalls.
+  4. Under **`turbo`**, `session/request_permission` is auto-approved immediately for unattended end-to-end execution; under interactive presets, pending callbacks go to Obsidian's **Floating Approval Bar + Global Pending Approvals Drawer** (with WebSocket re-hydration and `approval.requested` webhooks), never spamming permanent task comments.
 
 ### Pitfall 3: Cold-Start Token Burn (~21k Input Tokens per Fresh `session/new`)
 
