@@ -1,0 +1,12 @@
+{
+  "name": "@bot-dashboard/agy-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Google Antigravity (AGY) companion plugin providing MCP bridge, /pm commands, per-project /pm-<slug> generator, and /pm link bidirectional sync.",
+  "license": "MIT",
+  "files": [
+    "plugin.json",
+    "mcp_config.json",
+    "skills"
+  ]
+}

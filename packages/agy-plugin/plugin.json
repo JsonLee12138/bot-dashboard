@@ -1,0 +1,9 @@
+{
+  "name": "bot-dashboard-pm",
+  "version": "0.1.0",
+  "description": "AGY companion plugin connecting Antigravity sessions, Swarm, and Teamwork directly to Obsidian Bot Dashboard projects via pm-daemon MCP.",
+  "author": "Json Lee",
+  "license": "MIT",
+  "mcpServers": "./mcp_config.json",
+  "skills": "./skills"
+}

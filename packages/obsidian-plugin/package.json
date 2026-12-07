@@ -1,0 +1,27 @@
+{
+  "name": "@bot-dashboard/obsidian-plugin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thin React + TypeScript Obsidian desktop plugin for project management, Kanban, bot settings, inline doc annotations, and AGY collaboration.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "vp build",
+    "dev": "vp build --watch",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@bot-dashboard/core": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "obsidian": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

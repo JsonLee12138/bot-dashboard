@@ -1,0 +1,34 @@
+{
+  "name": "@bot-dashboard/daemon",
+  "version": "0.1.0",
+  "description": "Transparent local Node daemon (pm-daemon) hosting qmd semantic indexing, Warm ACP session pool, unified MCP server, Git worktrees, and webhooks.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JsonLee12138/bot-dashboard.git",
+    "directory": "packages/daemon"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.mjs",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vp pack",
+    "dev": "vp pack --watch",
+    "test": "vp test",
+    "check": "vp check"
+  },
+  "dependencies": {
+    "@bot-dashboard/core": "workspace:*",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

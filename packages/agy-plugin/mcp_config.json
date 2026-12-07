@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "bot-dashboard": {
+      "command": "pm-daemon",
+      "args": ["mcp", "--stdio"]
+    }
+  }
+}

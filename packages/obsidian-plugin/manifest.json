@@ -1,0 +1,10 @@
+{
+  "id": "bot-dashboard",
+  "name": "Bot Dashboard",
+  "version": "0.1.0",
+  "minAppVersion": "1.6.0",
+  "description": "AI-native project management, versioned docs with qmd, 4-tier Kanban, and multi-agent collaboration hub for Google Antigravity (AGY).",
+  "author": "Json Lee",
+  "authorUrl": "https://github.com/JsonLee12138",
+  "isDesktopOnly": true
+}
